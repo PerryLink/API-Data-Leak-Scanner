@@ -1,0 +1,45 @@
+[tool.poetry]
+name = "api-data-leak-scan"
+version = "0.1.0"
+description = "检测API响应中的敏感数据泄露"
+authors = ["Chance Dean <novelnexusai@outlook.com>"]
+readme = "README.md"
+license = "Apache-2.0"
+packages = [{include = "api_data_leak_scan", from = "src"}]
+
+[tool.poetry.dependencies]
+python = "^3.9"
+requests = "^2.31.0"
+rich = "^13.7.0"
+click = "^8.1.0"
+pydantic = "^2.5.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.4.0"
+pytest-cov = "^4.1.0"
+pytest-mock = "^3.12.0"
+black = "^23.12.0"
+ruff = "^0.1.0"
+
+[tool.poetry.scripts]
+api-data-leak-scan = "api_data_leak_scan.cli:main"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+line-length = 100
+target-version = ['py39']
+
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "I", "N", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "--cov=src/api_data_leak_scan --cov-report=html --cov-report=term-missing"
