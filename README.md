@@ -1,4 +1,5 @@
 # API Data Leak Scanner
+[![Gitee](https://img.shields.io/badge/Gitee-mirror-c71d23?logo=gitee)](https://gitee.com/perrylink/api-data-leak-scanner)
 
 > Detect sensitive data accidentally exposed in API responses
 
