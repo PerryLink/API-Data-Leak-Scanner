@@ -101,3 +101,96 @@ def test_case_insensitive_key_matching(scanner):
     data = {"PASSWORD": "test", "Password": "test", "password": "test"}
     findings = scanner.scan_response(data, "https://api.test.com")
     assert len(findings) == 3
+
+
+def test_common_field_names_are_not_substring_matches(scanner):
+    """普通字段名不应因为包含敏感词的子串而被误报"""
+    data = {
+        "status": "ok",
+        "message": "done",
+        "page": 1,
+        "image": "x.png",
+        "usage": 5,
+        "className": "btn",
+        "language": "en",
+        "secretary": "Jane Doe",
+    }
+    findings = scanner.scan_response(data, "https://api.test.com")
+    assert findings == []
+
+
+def test_tokenized_field_names_are_still_detected(scanner):
+    """拆分后的词元精确匹配仍应覆盖常见敏感字段"""
+    data = {
+        "user": {
+            "passwordHash": "x",
+            "apiKey": "x",
+            "idCard": "x",
+            "birthDate": "x",
+            "phoneNumber": "x",
+            "emailAddress": "x",
+        }
+    }
+    findings = scanner.scan_response(data, "https://api.test.com")
+    by_field = {finding.field_name: finding.severity for finding in findings}
+    assert by_field["passwordHash"] == "CRITICAL"
+    assert by_field["apiKey"] == "CRITICAL"
+    assert by_field["idCard"] == "HIGH"
+    assert by_field["birthDate"] == "MEDIUM"
+    assert by_field["phoneNumber"] == "MEDIUM"
+    assert by_field["emailAddress"] == "MEDIUM"
+
+
+def test_compound_field_names_without_separators(scanner):
+    """idcard/apikey 这类无分隔符写法按整体精确匹配"""
+    findings = scanner.scan_response(
+        {"idcard": "x", "apikey": "x", "message": "x"},
+        "https://api.test.com",
+    )
+    by_field = {finding.field_name: finding.severity for finding in findings}
+    assert by_field == {"idcard": "HIGH", "apikey": "CRITICAL"}
+
+
+def test_non_string_values_are_checked_against_value_patterns(scanner):
+    """JSON 数字形式的身份证号/手机号也应参与格式检测"""
+    findings = scanner.scan_response(
+        {"info": 110101199003071234, "contact": 13800138000},
+        "https://api.test.com",
+    )
+    assert len(findings) == 2
+    assert any("中国身份证号" in finding.pattern_type for finding in findings)
+    assert any("中国手机号" in finding.pattern_type for finding in findings)
+    assert all(finding.pattern_type.startswith("敏感数据格式匹配") for finding in findings)
+
+
+def test_bool_and_null_values_are_ignored(scanner):
+    findings = scanner.scan_response(
+        {"flag": True, "other": None},
+        "https://api.test.com",
+    )
+    assert findings == []
+
+
+def test_duplicate_findings_for_same_field_are_merged(scanner):
+    """同一字段的关键词命中与值格式命中应合并为一条"""
+    findings = scanner.scan_response(
+        {"id_card": "110101199001011234"},
+        "https://api.test.com",
+    )
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.field_name == "id_card"
+    assert finding.severity == "HIGH"
+    assert "敏感关键词匹配" in finding.pattern_type
+    assert "中国身份证号" in finding.pattern_type
+
+
+def test_merged_finding_keeps_highest_severity(scanner):
+    findings = scanner.scan_response(
+        {"secret": "13800138000"},
+        "https://api.test.com",
+    )
+    assert len(findings) == 1
+    assert findings[0].severity == "CRITICAL"
+    assert "敏感关键词匹配" in findings[0].pattern_type
+    assert "中国手机号" in findings[0].pattern_type

@@ -4,6 +4,7 @@ import sys
 import requests
 import click
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 from .core import SensitiveDataScanner
@@ -44,7 +45,7 @@ def main(url, method, headers, data, severity, output, timeout, verbose):
     try:
         # 发起请求
         if verbose:
-            console.print(f"[cyan]正在请求: {method} {url}[/cyan]")
+            console.print(f"[cyan]正在请求: {escape(method)} {escape(url)}[/cyan]")
 
         response = make_request(url, method, parsed_headers, data, timeout)
         response.raise_for_status()
@@ -70,16 +71,16 @@ def main(url, method, headers, data, severity, output, timeout, verbose):
         # 保存到文件
         if output:
             save_findings(findings, output)
-            console.print(f"[green]结果已保存到: {output}[/green]")
+            console.print(f"[green]结果已保存到: {escape(str(output))}[/green]")
 
     except requests.exceptions.Timeout:
         console.print(f"[red]错误: 请求超时 ({timeout}秒)[/red]")
         sys.exit(1)
     except requests.exceptions.RequestException as e:
-        console.print(f"[red]错误: 请求失败 - {str(e)}[/red]")
+        console.print(f"[red]错误: 请求失败 - {escape(str(e))}[/red]")
         sys.exit(1)
     except Exception as e:
-        console.print(f"[red]错误: {str(e)}[/red]")
+        console.print(f"[red]错误: {escape(str(e))}[/red]")
         if verbose:
             raise
         sys.exit(1)
@@ -146,10 +147,10 @@ def create_findings_table(findings):
 
     for finding in findings:
         table.add_row(
-            finding.json_path,
-            finding.field_name,
-            finding.value_preview,
-            finding.pattern_type
+            escape(finding.json_path),
+            escape(finding.field_name),
+            escape(finding.value_preview),
+            escape(finding.pattern_type)
         )
 
     return table

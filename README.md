@@ -5,7 +5,6 @@
 
 [![Python](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
-[![Tests](https://github.com/PerryLink/api-data-leak-scan/actions/workflows/test.yml/badge.svg)](https://github.com/PerryLink/api-data-leak-scan/actions/workflows/test.yml)
 [![Code Style](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
 A powerful CLI tool that scans API responses for accidentally exposed sensitive information — passwords, ID numbers, phone numbers, tokens, and more — helping developers catch security issues before they reach production.
@@ -87,6 +86,9 @@ Options:
 | HIGH     | `id_card`, `ssn`, `social_security`, `credit_card`, `card_number`, `cvv`, `bank_account`, `passport` |
 | MEDIUM   | `phone`, `mobile`, `email`, `address`, `birth_date`, `birthday`, `dob` |
 
+Field names are split into tokens on `_`, `-` and camelCase boundaries before matching, so a token
+must match exactly: `age` no longer matches `message`, and `ssn` no longer matches `className`.
+
 **Value Patterns (regex matching)**
 
 | Pattern | Level | Description |
@@ -132,9 +134,6 @@ VALUE_PATTERNS = {
 
 ```
 api-data-leak-scan/
-├── .github/workflows/
-│   ├── test.yml               # CI: multi-OS/Python version testing
-│   └── publish.yml            # CD: publish to PyPI
 ├── src/api_data_leak_scan/
 │   ├── __init__.py            # Package exports
 │   ├── __main__.py            # Entry point
@@ -271,6 +270,9 @@ api-data-leak-scan https://api.example.com/users/123 -o results.json
 | HIGH     | `id_card`, `ssn`, `social_security`, `credit_card`, `card_number`, `cvv`, `bank_account`, `passport` |
 | MEDIUM   | `phone`, `mobile`, `email`, `address`, `birth_date`, `birthday`, `dob` |
 
+字段名会先按 `_`、`-` 和 camelCase 边界拆成词元再匹配，词元必须精确相等：
+`age` 不会再命中 `message`，`ssn` 也不会再命中 `className`。
+
 **值格式匹配（正则表达式）**
 
 | 模式 | 级别 | 说明 |
@@ -303,9 +305,6 @@ VALUE_PATTERNS = {
 
 ```
 api-data-leak-scan/
-├── .github/workflows/
-│   ├── test.yml               # CI：多 OS/Python 版本测试
-│   └── publish.yml            # CD：发布到 PyPI
 ├── src/api_data_leak_scan/
 │   ├── __init__.py            # 包导出
 │   ├── __main__.py            # 入口点

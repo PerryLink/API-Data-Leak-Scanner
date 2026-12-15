@@ -56,3 +56,15 @@ def test_cli_post_method(runner, mock_response):
             '-d', '{"username":"test"}'
         ])
         assert result.exit_code == 0
+
+
+def test_cli_escapes_rich_markup_in_response(runner):
+    """API 响应中的 Rich 标记不应让 CLI 崩溃"""
+    mock = Mock()
+    mock.status_code = 200
+    mock.json.return_value = {"secret[/red]": "value"}
+
+    with patch('api_data_leak_scan.utils.requests.get', return_value=mock):
+        result = runner.invoke(main, ['https://api.example.com/user'])
+    assert result.exit_code == 0
+    assert 'secret[/red]' in result.output
